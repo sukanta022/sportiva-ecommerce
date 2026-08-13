@@ -30,6 +30,7 @@ export default function ProductToolbar({
   productCount,
   sortBy,
   onSortChange,
+  searchTerm,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -68,22 +69,26 @@ export default function ProductToolbar({
 
       {/* Product count */}
       <div>
-        <div className="flex items-center gap-3">
+  <div className="flex flex-wrap items-center gap-3">
 
-          <h2 className="text-lg font-black text-neutral-950">
-            All Products
-          </h2>
+    <h2 className="text-lg font-black text-neutral-950">
+      {searchTerm
+        ? `Search results for "${searchTerm}"`
+        : "All Products"}
+    </h2>
 
-          <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-bold text-neutral-500">
-            {productCount}
-          </span>
+    <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-bold text-neutral-500">
+      {productCount}
+    </span>
 
-        </div>
+  </div>
 
-        <p className="mt-1 text-xs text-neutral-400">
-          Find the perfect gear for your game
-        </p>
-      </div>
+  <p className="mt-1 text-xs text-neutral-400">
+    {productCount === 1
+      ? "1 product found"
+      : `${productCount} products found`}
+  </p>
+</div>
 
       {/* Controls */}
       <div className="flex items-center gap-3">
