@@ -2,6 +2,7 @@ import { AntdRegistry } from "@ant-design/nextjs-registry";
 import AntdProvider from "@/components/providers/AntdProvider";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import { CartProvider } from "@/context/CartContext";
 import "./globals.css";
 
 export const metadata = {
@@ -19,9 +20,11 @@ export default function RootLayout({ children }) {
       <body>
         <AntdRegistry>
           <AntdProvider>
-            <Navbar />
-            {children}
-            <Footer />
+            <CartProvider>
+              <Navbar />
+                {children}
+              <Footer />
+            </CartProvider>
           </AntdProvider>
         </AntdRegistry>
       </body>

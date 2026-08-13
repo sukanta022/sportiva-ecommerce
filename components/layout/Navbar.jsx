@@ -1,4 +1,5 @@
 "use client";
+import { useCart } from "@/context/CartContext";
 import {
   SearchOutlined,
   UserOutlined,
@@ -10,6 +11,7 @@ import { Button, Badge } from "antd";
 import Link from "next/link";
 
 export default function Navbar() {
+  const { cartCount } = useCart();
   return (
     <header className="navbar">
       <div className="container navbar-inner">
@@ -50,13 +52,18 @@ export default function Navbar() {
             icon={<HeartOutlined />}
           />
 
-          <Badge count={0} showZero>
-            <Button
-              type="text"
-              shape="circle"
-              icon={<ShoppingOutlined />}
-            />
-          </Badge>
+          <Link
+            href="/cart"
+            className="relative flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-neutral-100"
+          >
+            <ShoppingOutlined />
+
+            {cartCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-500 px-1 text-[10px] font-black text-neutral-950">
+                {cartCount}
+              </span>
+            )}
+          </Link>
 
           <Button
             className="mobile-menu"
