@@ -1,25 +1,38 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import ProductGrid from "@/components/product/ProductGrid";
 import ProductToolbar from "@/components/product/ProductToolbar";
 import ProductFilters from "@/components/product/ProductFilters";
 import ProductSearch from "@/components/product/ProductSearch";
+import ProductPagination from "@/components/product/ProductPagination";
 import { products } from "@/data/products";
 
+const PRODUCTS_PER_PAGE = 8;
 export default function ProductsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
+  const [isLoading, setIsLoading] = useState(true);
 
-  const [selectedCategory, setSelectedCategory] = useState(searchParams.get("category") || "All");
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 800);
 
-  const [selectedPrice, setSelectedPrice] = useState(searchParams.get("price") || "all");
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
 
-  const [sortBy, setSortBy] = useState(searchParams.get("sort") || "featured");
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const searchTerm = searchParams.get("search") || "";
+  const selectedCategory = searchParams.get("category") || "All";
+  const selectedPrice = searchParams.get("price") || "all";
+  const sortBy = searchParams.get("sort") || "featured";
 
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
@@ -79,6 +92,20 @@ export default function ProductsPage() {
 
     return productsToSort;
   }, [filteredProducts, sortBy]);
+
+  const totalPages = Math.ceil(sortedProducts.length / PRODUCTS_PER_PAGE);
+
+  const paginatedProducts = useMemo(() => {
+    const startIndex = (currentPage - 1) * PRODUCTS_PER_PAGE;
+
+    const endIndex =
+      startIndex + PRODUCTS_PER_PAGE;
+
+    return sortedProducts.slice(
+      startIndex,
+      endIndex
+    );
+  }, [sortedProducts, currentPage]);
 
   const updateQueryParams = ({
     search = searchTerm,
@@ -142,8 +169,7 @@ export default function ProductsPage() {
           <ProductSearch
             searchTerm={searchTerm}
             onSearchChange={(value) => {
-              setSearchTerm(value);
-
+              setCurrentPage(1);
               updateQueryParams({
                 search: value,
               });
@@ -158,15 +184,13 @@ export default function ProductsPage() {
             selectedCategory={selectedCategory}
             selectedPrice={selectedPrice}
             onCategoryChange={(value) => {
-              setSelectedCategory(value);
-
+              setCurrentPage(1);
               updateQueryParams({
                 category: value,
               });
             }}
             onPriceChange={(value) => {
-              setSelectedPrice(value);
-
+              setCurrentPage(1);
               updateQueryParams({
                 price: value,
               });
@@ -180,8 +204,7 @@ export default function ProductsPage() {
               productCount={sortedProducts.length}
               sortBy={sortBy}
               onSortChange={(value) => {
-                setSortBy(value);
-
+                setCurrentPage(1);
                 updateQueryParams({
                   sort: value,
                 });
@@ -190,7 +213,15 @@ export default function ProductsPage() {
             />
 
             {sortedProducts.length > 0 ? (
-              <ProductGrid products={sortedProducts} />
+              <>
+                <ProductGrid products={paginatedProducts} loading={isLoading} />
+
+                <ProductPagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                />
+              </>
             ) : (
               <div className="flex min-h-[400px] items-center justify-center rounded-3xl border border-dashed border-neutral-300 bg-neutral-50">
 
@@ -211,7 +242,13 @@ export default function ProductsPage() {
                   {searchTerm && (
                     <button
                       type="button"
-                      onClick={() => setSearchTerm("")}
+                      onClick={() => {
+                        setCurrentPage(1);
+
+                        updateQueryParams({
+                          search: "",
+                        });
+                      }}
                       className="mt-5 rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
                     >
                       Clear Search
