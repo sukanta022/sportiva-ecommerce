@@ -1,7 +1,10 @@
 import { AntdRegistry } from "@ant-design/nextjs-registry";
+import { AuthProvider } from "@/context/AuthContext";
+import { WishlistProvider } from "@/context/WishlistContext";
 import AntdProvider from "@/components/providers/AntdProvider";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import { Toaster } from "react-hot-toast";
 import { CartProvider } from "@/context/CartContext";
 import "./globals.css";
 
@@ -18,13 +21,34 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body>
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 2500,
+            style: {
+              borderRadius: "14px",
+              fontSize: "14px",
+              fontWeight: "600",
+            },
+          }}
+        />
         <AntdRegistry>
           <AntdProvider>
+
             <CartProvider>
-              <Navbar />
+
+              <WishlistProvider>
+
+                <Navbar />
+
                 {children}
-              <Footer />
+
+                <Footer />
+
+              </WishlistProvider>
+
             </CartProvider>
+
           </AntdProvider>
         </AntdRegistry>
       </body>

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useWishlist } from "@/context/WishlistContext";
+import toast from "react-hot-toast";
 import {
   HeartOutlined,
   ShoppingCartOutlined,
@@ -8,6 +10,12 @@ import {
 } from "@ant-design/icons";
 
 export default function ProductCard({ product }) {
+  const {
+    toggleWishlist,
+    isInWishlist,
+  } = useWishlist();
+
+  const wishlistActive = isInWishlist(product.slug);
   return (
     <article className="group relative">
 
@@ -24,8 +32,27 @@ export default function ProductCard({ product }) {
         {/* Wishlist */}
         <button
           type="button"
-          aria-label={`Add ${product.name} to wishlist`}
-          className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-neutral-700 shadow-sm transition-all duration-300 hover:bg-neutral-950 hover:text-white"
+          aria-label={
+            wishlistActive
+              ? `Remove ${product.name} from wishlist`
+              : `Add ${product.name} to wishlist`
+          }
+          onClick={() => {
+            toggleWishlist(product);
+
+            toast.success(
+              wishlistActive
+                ? "Removed from wishlist"
+                : "Added to wishlist",
+              {
+                duration: 1800,
+              }
+            );
+          }}
+          className={`absolute right-4 top-4 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full shadow-sm transition-all duration-300 ${wishlistActive
+              ? "bg-green-500 text-neutral-950"
+              : "bg-white text-neutral-700 hover:bg-neutral-950 hover:text-white"
+            }`}
         >
           <HeartOutlined />
         </button>
