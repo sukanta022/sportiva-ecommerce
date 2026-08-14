@@ -20,7 +20,11 @@ export function CartProvider({ children }) {
       const storedCart = localStorage.getItem("sports-cart");
 
       if (storedCart) {
-        setCartItems(JSON.parse(storedCart));
+        const parsedCart = JSON.parse(storedCart);
+
+        if (Array.isArray(parsedCart)) {
+          setCartItems(parsedCart);
+        }
       }
     } catch (error) {
       console.error("Failed to load cart:", error);
