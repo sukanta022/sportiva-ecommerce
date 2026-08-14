@@ -6,6 +6,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { Toaster } from "react-hot-toast";
 import { CartProvider } from "@/context/CartContext";
+import StoreChrome from "@/components/layout/StoreChrome";
 import "./globals.css";
 
 export const metadata = {
@@ -36,17 +37,13 @@ export default function RootLayout({ children }) {
           <AntdProvider>
 
             <CartProvider>
-
               <WishlistProvider>
 
-                <Navbar />
-
-                {children}
-
-                <Footer />
+                <StoreChrome>
+                  {children}
+                </StoreChrome>
 
               </WishlistProvider>
-
             </CartProvider>
 
           </AntdProvider>
