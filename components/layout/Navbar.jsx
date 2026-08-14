@@ -76,18 +76,13 @@ export default function Navbar() {
       <div className="container navbar-inner">
 
         {/* Logo */}
-        <Link href="/" className="logo">
-          SPORTIVA
-        </Link>
+        <Link href="/" className="logo">SPORTIVA</Link>
 
         {/* Desktop Navigation */}
         <nav className="desktop-nav">
           <Link href="/">Home</Link>
           <Link href="/products">Shop</Link>
-          <Link href="/category/football">Football</Link>
-          <Link href="/category/cricket">Cricket</Link>
-          <Link href="/category/running">Running</Link>
-          <Link href="/category/fitness">Fitness</Link>
+          <Link href="/admin">Admin</Link>
         </nav>
 
         {/* Actions */}
@@ -109,8 +104,8 @@ export default function Navbar() {
                 aria-label="User account"
                 onClick={() => setShowProfile((current) => !current)}
                 className={`flex h-10 w-10 items-center justify-center rounded-full transition-all duration-200 ${user
-                    ? "bg-green-500 text-neutral-950 hover:bg-green-400"
-                    : "hover:bg-neutral-100"
+                  ? "bg-green-500 text-neutral-950 hover:bg-green-400"
+                  : "hover:bg-neutral-100"
                   }`}
               >
                 {user ? (
@@ -211,7 +206,7 @@ export default function Navbar() {
                           <Link
                             href="/signin"
                             onClick={() => setShowProfile(false)}
-                            className="flex h-10 items-center justify-center rounded-xl bg-neutral-950 text-sm font-bold text-white transition-all hover:bg-green-500 hover:text-neutral-950"
+                            className="flex h-10 items-center justify-center rounded-xl bg-amber-50 text-sm font-bold text-white transition-all hover:bg-green-500 hover:text-neutral-950"
                           >
                             Sign In
                           </Link>

@@ -58,7 +58,7 @@ export default function WishlistPage() {
 
             <Link
               href="/products"
-              className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-full bg-neutral-950 px-6 py-3 text-sm font-bold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-green-500 hover:text-neutral-950 hover:shadow-lg"
+              className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-full border-2 px-6 py-3 text-sm font-bold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-green-500 hover:text-neutral-950 hover:shadow-lg"
             >
               Browse Products
               <ArrowRightOutlined />
