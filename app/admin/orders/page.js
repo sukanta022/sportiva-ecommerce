@@ -1,36 +1,87 @@
 "use client";
 
 import Link from "next/link";
-import { EyeOutlined, SearchOutlined, ShoppingOutlined} from "@ant-design/icons";
+import {
+    EyeOutlined,
+    ShoppingOutlined,
+} from "@ant-design/icons";
 import { useMemo, useState } from "react";
+
 import { orders } from "@/data/orders";
+
+import AdminSearch from "@/components/admin/AdminSearch";
+import AdminFilter from "@/components/admin/AdminFilter";
+import AdminPagination from "@/components/admin/AdminPagination";
 
 const ORDERS_PER_PAGE = 8;
 
 const orderStatusStyles = {
-    Pending: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
-    Processing: "bg-blue-50 text-blue-700 ring-1 ring-blue-200",
-    Shipped: "bg-violet-50 text-violet-700 ring-1 ring-violet-200",
-    Delivered: "bg-green-50 text-green-700 ring-1 ring-green-200",
-    Cancelled: "bg-red-50 text-red-700 ring-1 ring-red-200",
+    Pending:
+        "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
+    Processing:
+        "bg-blue-50 text-blue-700 ring-1 ring-blue-200",
+    Shipped:
+        "bg-violet-50 text-violet-700 ring-1 ring-violet-200",
+    Delivered:
+        "bg-green-50 text-green-700 ring-1 ring-green-200",
+    Cancelled:
+        "bg-red-50 text-red-700 ring-1 ring-red-200",
 };
 
 const paymentStatusStyles = {
-    Paid: "bg-green-50 text-green-700 ring-1 ring-green-200",
-    Pending: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
-    Failed: "bg-red-50 text-red-700 ring-1 ring-red-200",
-    Refunded: "bg-neutral-100 text-neutral-600 ring-1 ring-neutral-200",
+    Paid:
+        "bg-green-50 text-green-700 ring-1 ring-green-200",
+    Pending:
+        "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
+    Failed:
+        "bg-red-50 text-red-700 ring-1 ring-red-200",
+    Refunded:
+        "bg-neutral-100 text-neutral-600 ring-1 ring-neutral-200",
 };
+
+const statusOptions = [
+    {
+        value: "All",
+        label: "All Orders",
+    },
+    {
+        value: "Pending",
+        label: "Pending",
+    },
+    {
+        value: "Processing",
+        label: "Processing",
+    },
+    {
+        value: "Shipped",
+        label: "Shipped",
+    },
+    {
+        value: "Delivered",
+        label: "Delivered",
+    },
+    {
+        value: "Cancelled",
+        label: "Cancelled",
+    },
+];
 
 export default function AdminOrdersPage() {
     const [searchTerm, setSearchTerm] = useState("");
-    const [statusFilter, setStatusFilter] = useState("All");
+    const [statusFilter, setStatusFilter] =
+        useState("All");
     const [currentPage, setCurrentPage] = useState(1);
 
-    const filteredOrders = useMemo(() => {
-        return orders.filter((order) => {
-            const search = searchTerm.toLowerCase().trim();
+    /*
+     * SEARCH + FILTER
+     */
 
+    const filteredOrders = useMemo(() => {
+        const search = searchTerm
+            .toLowerCase()
+            .trim();
+
+        return orders.filter((order) => {
             const matchesSearch =
                 !search ||
                 order.id
@@ -43,33 +94,53 @@ export default function AdminOrdersPage() {
                     .toLowerCase()
                     .includes(search);
 
-            const matchesStatus = statusFilter === "All" || order.orderStatus === statusFilter;
+            const matchesStatus =
+                statusFilter === "All" ||
+                order.orderStatus === statusFilter;
 
-            return ( matchesSearch & matchesStatus);
+            return (
+                matchesSearch &&
+                matchesStatus
+            );
         });
     }, [searchTerm, statusFilter]);
 
+    /*
+     * PAGINATION
+     */
+
     const totalPages = Math.ceil(
         filteredOrders.length /
-        ORDERS_PER_PAGE
+            ORDERS_PER_PAGE
     );
 
-    const paginatedOrders = filteredOrders.slice(
-        (currentPage - 1) * ORDERS_PER_PAGE, currentPage*ORDERS_PER_PAGE
-    );
+    const paginatedOrders = useMemo(() => {
+        const startIndex =
+            (currentPage - 1) *
+            ORDERS_PER_PAGE;
 
-    const firstItem = filteredOrders.length === 0 ? 0: (currentPage - 1) * ORDERS_PER_PAGE + 1;
+        return filteredOrders.slice(
+            startIndex,
+            startIndex + ORDERS_PER_PAGE
+        );
+    }, [filteredOrders, currentPage]);
 
-    const lastItem = Math.min(currentPage * ORDERS_PER_PAGE, filteredOrders.length);
+    /*
+     * HANDLERS
+     */
 
-    const handleSearchChange = (event) => {
-        setSearchTerm(event.target.value);
+    const handleSearchChange = (value) => {
+        setSearchTerm(value);
         setCurrentPage(1);
     };
 
-    const handleStatusChange = (event) => {
-        setStatusFilter(event.target.value);
+    const handleStatusChange = (value) => {
+        setStatusFilter(value);
         setCurrentPage(1);
+    };
+
+    const handlePageChange = (page) => {
+        setCurrentPage(page);
     };
 
     return (
@@ -121,55 +192,21 @@ export default function AdminOrdersPage() {
 
                 <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
 
-                    {/* Search */}
+                    <div className="w-full lg:max-w-md">
 
-                    <div className="relative w-full lg:max-w-md">
-
-                        <SearchOutlined className="absolute left-4 top-1/2 z-10 -translate-y-1/2 text-neutral-400" />
-
-                        <input
-                            type="text"
+                        <AdminSearch
                             value={searchTerm}
                             onChange={handleSearchChange}
                             placeholder="Search order, customer..."
-                            className="h-12 w-full rounded-xl border border-neutral-200 bg-white pl-11 pr-4 text-sm font-medium text-neutral-950 outline-none transition-all placeholder:text-neutral-400 focus:border-green-500 focus:ring-4 focus:ring-green-500/10"
                         />
 
                     </div>
 
-                    {/* Filter */}
-
-                    <select
+                    <AdminFilter
                         value={statusFilter}
                         onChange={handleStatusChange}
-                        className="h-12 cursor-pointer rounded-xl border border-neutral-200 bg-white px-4 text-sm font-bold text-neutral-700 outline-none transition-all focus:border-green-500 focus:ring-4 focus:ring-green-500/10"
-                    >
-
-                        <option value="All">
-                            All Orders
-                        </option>
-
-                        <option value="Pending">
-                            Pending
-                        </option>
-
-                        <option value="Processing">
-                            Processing
-                        </option>
-
-                        <option value="Shipped">
-                            Shipped
-                        </option>
-
-                        <option value="Delivered">
-                            Delivered
-                        </option>
-
-                        <option value="Cancelled">
-                            Cancelled
-                        </option>
-
-                    </select>
+                        options={statusOptions}
+                    />
 
                 </div>
 
@@ -224,7 +261,8 @@ export default function AdminOrdersPage() {
                                     const itemCount =
                                         order.items.reduce(
                                             (total, item) =>
-                                                total + item.quantity,
+                                                total +
+                                                item.quantity,
                                             0
                                         );
 
@@ -316,11 +354,8 @@ export default function AdminOrdersPage() {
                                                     href={`/admin/orders/${order.id}`}
                                                     className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-bold text-neutral-600 transition-all hover:border-neutral-300 hover:bg-neutral-100 hover:text-neutral-950"
                                                 >
-
                                                     <EyeOutlined />
-
                                                     View
-
                                                 </Link>
 
                                             </td>
@@ -346,7 +381,8 @@ export default function AdminOrdersPage() {
                         const itemCount =
                             order.items.reduce(
                                 (total, item) =>
-                                    total + item.quantity,
+                                    total +
+                                    item.quantity,
                                 0
                             );
 
@@ -449,11 +485,8 @@ export default function AdminOrdersPage() {
                                     href={`/admin/orders/${order.id}`}
                                     className="mt-5 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-neutral-200 text-sm font-bold text-neutral-600 transition-all hover:bg-neutral-100 hover:text-neutral-950"
                                 >
-
                                     <EyeOutlined />
-
                                     View Order
-
                                 </Link>
 
                             </div>
@@ -484,111 +517,20 @@ export default function AdminOrdersPage() {
 
                 )}
 
-                {/* Pagination */}
+                {/* Reusable Pagination */}
 
-                {totalPages > 1 && (
-
-                    <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-
-                        <p className="text-sm font-medium text-neutral-500">
-
-                            Showing{" "}
-
-                            <span className="font-bold text-neutral-950">
-                                {firstItem}
-                            </span>
-
-                            {" - "}
-
-                            <span className="font-bold text-neutral-950">
-                                {lastItem}
-                            </span>
-
-                            {" of "}
-
-                            <span className="font-bold text-neutral-950">
-                                {filteredOrders.length}
-                            </span>
-
-                            {" orders"}
-
-                        </p>
-
-                        <div className="flex items-center gap-2">
-
-                            <button
-                                type="button"
-                                disabled={currentPage === 1}
-                                onClick={() =>
-                                    setCurrentPage(
-                                        (page) =>
-                                            Math.max(
-                                                1,
-                                                page - 1
-                                            )
-                                    )
-                                }
-                                className="h-9 cursor-pointer rounded-lg border border-neutral-200 px-3 text-sm font-bold text-neutral-600 transition-all hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                                Previous
-                            </button>
-
-                            <div className="flex items-center gap-1">
-
-                                {Array.from(
-                                    {
-                                        length: totalPages,
-                                    },
-                                    (_, index) =>
-                                        index + 1
-                                ).map((page) => (
-
-                                    <button
-                                        key={page}
-                                        type="button"
-                                        onClick={() =>
-                                            setCurrentPage(page)
-                                        }
-                                        className={`flex h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-bold transition-all ${currentPage === page
-                                                ? "bg-green-500 text-neutral-950 shadow-sm"
-                                                : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
-                                            }`}
-                                    >
-                                        {page}
-                                    </button>
-
-                                ))}
-
-                            </div>
-
-                            <button
-                                type="button"
-                                disabled={
-                                    currentPage ===
-                                    totalPages
-                                }
-                                onClick={() =>
-                                    setCurrentPage(
-                                        (page) =>
-                                            Math.min(
-                                                totalPages,
-                                                page + 1
-                                            )
-                                    )
-                                }
-                                className="h-9 cursor-pointer rounded-lg border border-neutral-200 px-3 text-sm font-bold text-neutral-600 transition-all hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                                Next
-                            </button>
-
-                        </div>
-
-                    </div>
-
-                )}
+                <AdminPagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    totalItems={filteredOrders.length}
+                    itemsPerPage={ORDERS_PER_PAGE}
+                    itemLabel="orders"
+                    onPageChange={handlePageChange}
+                />
 
             </div>
 
         </main>
     );
 }
+
