@@ -16,6 +16,8 @@ import { useState } from "react";
 import CategoryManager from "@/components/admin/settings/CategoryManager";
 import HeroManager from "@/components/admin/settings/HeroManager";
 import HomepageSectionManager from "@/components/admin/settings/HomepageSectionManager";
+import HeroModal from "@/components/admin/settings/HeroModal";
+import HomepageSectionModal from "@/components/admin/settings/HomepageSectionModal";
 
 const initialSettings = {
     business: {
@@ -89,7 +91,7 @@ const initialCategories = [
         id: 7,
         name: "Fitness",
         slug: "fitness",
-        icon: "🏋️",
+        icon: "💪",
         active: true,
     },
 ];
@@ -102,7 +104,8 @@ const initialHeroes = [
             "Premium equipment for every game and every athlete.",
         buttonText: "Shop Now",
         buttonLink: "/products",
-        image: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211",
+        image:
+            "https://images.unsplash.com/photo-1461896836934-ffe607ba8211",
         active: true,
     },
     {
@@ -112,7 +115,8 @@ const initialHeroes = [
             "Discover products designed to help you perform at your best.",
         buttonText: "Explore Collection",
         buttonLink: "/products",
-        image: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438",
+        image:
+            "https://images.unsplash.com/photo-1517836357463-d25dfeac3438",
         active: true,
     },
 ];
@@ -121,25 +125,25 @@ const initialHomepageSections = [
     {
         id: 1,
         name: "Hero Banner",
-        description: "Main promotional banner of the homepage.",
+        description: "Main promotional banner displayed at the top of the homepage.",
         enabled: true,
     },
     {
         id: 2,
         name: "Category Showcase",
-        description: "Display your product categories.",
+        description: "Display your main product categories.",
         enabled: true,
     },
     {
         id: 3,
         name: "Featured Products",
-        description: "Show selected products on the homepage.",
+        description: "Show handpicked products for your customers.",
         enabled: true,
     },
     {
         id: 4,
         name: "Promotional Banner",
-        description: "Highlight campaigns and special offers.",
+        description: "Highlight special offers and campaigns.",
         enabled: true,
     },
     {
@@ -151,7 +155,7 @@ const initialHomepageSections = [
     {
         id: 6,
         name: "New Arrivals",
-        description: "Show recently added products.",
+        description: "Showcase the latest products in your store.",
         enabled: false,
     },
     {
@@ -162,7 +166,7 @@ const initialHomepageSections = [
     },
 ];
 
-export default function AdminSettingsPage() {
+export default function SettingsPage() {
     const [settings, setSettings] =
         useState(initialSettings);
 
@@ -175,51 +179,74 @@ export default function AdminSettingsPage() {
     const [homepageSections, setHomepageSections] =
         useState(initialHomepageSections);
 
-    const [saved, setSaved] =
+    const [saved, setSaved] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+
+    // Hero modal
+    const [heroModalOpen, setHeroModalOpen] =
         useState(false);
 
-    const [isSaving, setIsSaving] =
+    const [editingHero, setEditingHero] =
+        useState(null);
+
+    // Homepage section modal
+    const [sectionModalOpen, setSectionModalOpen] =
         useState(false);
 
-    const updateBusiness = (event) => {
-        const { name, value } = event.target;
+    const [editingSection, setEditingSection] =
+        useState(null);
 
+    // --------------------------------------------------
+    // BUSINESS SETTINGS
+    // --------------------------------------------------
+
+    const updateBusiness = (field, value) => {
         setSettings((current) => ({
             ...current,
             business: {
                 ...current.business,
-                [name]: value,
+                [field]: value,
             },
         }));
 
         setSaved(false);
     };
 
-    const updateStore = (event) => {
-        const { name, value } = event.target;
+    // --------------------------------------------------
+    // STORE SETTINGS
+    // --------------------------------------------------
 
+    const updateStore = (field, value) => {
         setSettings((current) => ({
             ...current,
             store: {
                 ...current.store,
-                [name]: value,
+                [field]: value,
             },
         }));
 
         setSaved(false);
     };
 
-    const toggleSetting = (group, name) => {
+    // --------------------------------------------------
+    // GENERIC SETTINGS TOGGLE
+    // --------------------------------------------------
+
+    const toggleSetting = (group, field) => {
         setSettings((current) => ({
             ...current,
             [group]: {
                 ...current[group],
-                [name]: !current[group][name],
+                [field]: !current[group][field],
             },
         }));
 
         setSaved(false);
     };
+
+    // --------------------------------------------------
+    // CATEGORY
+    // --------------------------------------------------
 
     const toggleCategory = (id) => {
         setCategories((current) =>
@@ -246,6 +273,106 @@ export default function AdminSettingsPage() {
         setSaved(false);
     };
 
+    // --------------------------------------------------
+    // HERO
+    // --------------------------------------------------
+
+    const openAddHero = () => {
+        setEditingHero(null);
+        setHeroModalOpen(true);
+    };
+
+    const openEditHero = (hero) => {
+        setEditingHero(hero);
+        setHeroModalOpen(true);
+    };
+
+    const closeHeroModal = () => {
+        setHeroModalOpen(false);
+        setEditingHero(null);
+    };
+
+    const saveHero = (heroData) => {
+        if (editingHero) {
+            setHeroes((current) =>
+                current.map((hero) =>
+                    hero.id === editingHero.id
+                        ? {
+                            ...hero,
+                            ...heroData,
+                        }
+                        : hero
+                )
+            );
+        } else {
+            setHeroes((current) => [
+                ...current,
+                {
+                    ...heroData,
+                    id: Date.now(),
+                },
+            ]);
+        }
+
+        setSaved(false);
+        closeHeroModal();
+    };
+
+    const deleteHero = (id) => {
+        setHeroes((current) =>
+            current.filter(
+                (hero) => hero.id !== id
+            )
+        );
+
+        setSaved(false);
+    };
+
+    const toggleHero = (id) => {
+        setHeroes((current) =>
+            current.map((hero) =>
+                hero.id === id
+                    ? {
+                        ...hero,
+                        active: !hero.active,
+                    }
+                    : hero
+            )
+        );
+
+        setSaved(false);
+    };
+
+    // --------------------------------------------------
+    // HOMEPAGE SECTION
+    // --------------------------------------------------
+
+    const openEditSection = (section) => {
+        setEditingSection(section);
+        setSectionModalOpen(true);
+    };
+
+    const closeSectionModal = () => {
+        setSectionModalOpen(false);
+        setEditingSection(null);
+    };
+
+    const saveSection = (sectionData) => {
+        setHomepageSections((current) =>
+            current.map((section) =>
+                section.id === editingSection.id
+                    ? {
+                        ...section,
+                        ...sectionData,
+                    }
+                    : section
+            )
+        );
+
+        setSaved(false);
+        closeSectionModal();
+    };
+
     const toggleHomepageSection = (id) => {
         setHomepageSections((current) =>
             current.map((section) =>
@@ -261,490 +388,761 @@ export default function AdminSettingsPage() {
         setSaved(false);
     };
 
-    const deleteHero = (id) => {
-        setHeroes((current) =>
-            current.filter((hero) => hero.id !== id)
-        );
+    // --------------------------------------------------
+    // MOVE SECTION UP
+    // --------------------------------------------------
+
+    const moveSectionUp = (id) => {
+        setHomepageSections((current) => {
+            const index = current.findIndex(
+                (section) => section.id === id
+            );
+
+            if (index <= 0) {
+                return current;
+            }
+
+            const updated = [...current];
+
+            [updated[index - 1], updated[index]] = [
+                updated[index],
+                updated[index - 1],
+            ];
+
+            return updated;
+        });
 
         setSaved(false);
     };
 
-    const handleSave = async () => {
+    // --------------------------------------------------
+    // MOVE SECTION DOWN
+    // --------------------------------------------------
+
+    const moveSectionDown = (id) => {
+        setHomepageSections((current) => {
+            const index = current.findIndex(
+                (section) => section.id === id
+            );
+
+            if (
+                index === -1 ||
+                index >= current.length - 1
+            ) {
+                return current;
+            }
+
+            const updated = [...current];
+
+            [updated[index], updated[index + 1]] = [
+                updated[index + 1],
+                updated[index],
+            ];
+
+            return updated;
+        });
+
+        setSaved(false);
+    };
+
+    // --------------------------------------------------
+    // SAVE SETTINGS
+    // --------------------------------------------------
+
+    const handleSave = () => {
         setIsSaving(true);
 
-        await new Promise((resolve) =>
-            setTimeout(resolve, 700)
-        );
-
-        setIsSaving(false);
-        setSaved(true);
-
         setTimeout(() => {
-            setSaved(false);
-        }, 3000);
+            setIsSaving(false);
+            setSaved(true);
+
+            setTimeout(() => {
+                setSaved(false);
+            }, 3000);
+        }, 700);
     };
 
     return (
-        <main className="min-h-screen bg-neutral-50">
-            {/* Header */}
-            <section className="border-b border-neutral-200 bg-white">
-                <div className="mx-auto max-w-7xl px-5 py-7 sm:px-8">
-                    <p className="text-xs font-black uppercase tracking-[0.2em] text-green-600">
-                        Admin
-                    </p>
+        <div className="min-h-screen bg-neutral-50">
 
-                    <h1 className="mt-2 text-3xl font-black tracking-tight text-neutral-950">
-                        Settings
-                    </h1>
+            {/* ========================================= */}
+            {/* HEADER */}
+            {/* ========================================= */}
 
-                    <p className="mt-1 text-sm text-neutral-500">
-                        Configure your store, categories and
-                        customer-facing experience.
-                    </p>
-                </div>
-            </section>
+            <div className="border-b border-neutral-200 bg-white">
+                <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
 
-            <section className="mx-auto max-w-5xl px-5 py-7 sm:px-8">
-                {saved && (
-                    <div className="mb-5 flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
-                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-green-500 text-xs font-black text-white">
-                            ✓
-                        </div>
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
-                        <p className="text-sm font-bold text-green-700">
-                            Settings saved successfully.
-                        </p>
-                    </div>
-                )}
-
-                {/* Business */}
-                <SettingsSection
-                    icon={<ShopOutlined />}
-                    title="Business Information"
-                    description="Manage the basic information of your store."
-                >
-                    <div className="grid gap-5 sm:grid-cols-2">
-                        <SettingsInput
-                            label="Store Name"
-                            name="name"
-                            value={settings.business.name}
-                            onChange={updateBusiness}
-                        />
-
-                        <SettingsInput
-                            label="Store Email"
-                            name="email"
-                            type="email"
-                            value={settings.business.email}
-                            onChange={updateBusiness}
-                        />
-
-                        <SettingsInput
-                            label="Phone Number"
-                            name="phone"
-                            value={settings.business.phone}
-                            onChange={updateBusiness}
-                        />
-
-                        <SettingsInput
-                            label="Address"
-                            name="address"
-                            value={settings.business.address}
-                            onChange={updateBusiness}
-                        />
-                    </div>
-                </SettingsSection>
-
-                {/* Categories */}
-                <SettingsSection
-                    icon={<AppstoreOutlined />}
-                    title="Product Categories"
-                    description="Manage the categories available in your store."
-                >
-                    <CategoryManager
-                        categories={categories}
-                        onAdd={() =>
-                            alert("Category modal will be added next.")
-                        }
-                        onEdit={(category) =>
-                            alert(
-                                `Edit category: ${category.name}`
-                            )
-                        }
-                        onDelete={deleteCategory}
-                        onToggle={toggleCategory}
-                    />
-                </SettingsSection>
-
-                {/* Homepage */}
-                <SettingsSection
-                    icon={<HomeOutlined />}
-                    title="Homepage"
-                    description="Control what customers see on your landing page."
-                >
-                    <div className="space-y-8">
-                        <HeroManager
-                            heroes={heroes}
-                            onAdd={() =>
-                                alert(
-                                    "Hero creation modal will be added next."
-                                )
-                            }
-                            onEdit={(hero) =>
-                                alert(
-                                    `Edit hero: ${hero.title}`
-                                )
-                            }
-                            onDelete={deleteHero}
-                        />
-
-                        <div className="border-t border-neutral-100 pt-7">
-                            <div className="mb-5">
-                                <p className="text-sm font-bold text-neutral-900">
-                                    Homepage Sections
-                                </p>
-
-                                <p className="mt-1 text-xs text-neutral-500">
-                                    Enable or disable sections
-                                    displayed on your homepage.
-                                </p>
-                            </div>
-
-                            <HomepageSectionManager
-                                sections={homepageSections}
-                                onToggle={
-                                    toggleHomepageSection
-                                }
-                            />
-                        </div>
-                    </div>
-                </SettingsSection>
-
-                {/* Store preferences */}
-                <SettingsSection
-                    icon={<ShopOutlined />}
-                    title="Store Preferences"
-                    description="Configure regional and display preferences."
-                >
-                    <div className="grid gap-5 sm:grid-cols-2">
-                        <SettingsSelect
-                            label="Currency"
-                            name="currency"
-                            value={settings.store.currency}
-                            onChange={updateStore}
-                            options={[
-                                ["USD", "USD — US Dollar"],
-                                ["BDT", "BDT — Bangladeshi Taka"],
-                                ["EUR", "EUR — Euro"],
-                                ["GBP", "GBP — British Pound"],
-                            ]}
-                        />
-
-                        <SettingsSelect
-                            label="Timezone"
-                            name="timezone"
-                            value={settings.store.timezone}
-                            onChange={updateStore}
-                            options={[
-                                ["Asia/Dhaka", "Asia/Dhaka"],
-                                ["Asia/Kolkata", "Asia/Kolkata"],
-                                ["UTC", "UTC"],
-                                [
-                                    "America/New_York",
-                                    "America/New_York",
-                                ],
-                            ]}
-                        />
-
-                        <SettingsSelect
-                            label="Products Per Page"
-                            name="itemsPerPage"
-                            value={settings.store.itemsPerPage}
-                            onChange={updateStore}
-                            options={[
-                                ["8", "8 Products"],
-                                ["12", "12 Products"],
-                                ["16", "16 Products"],
-                                ["24", "24 Products"],
-                            ]}
-                        />
-                    </div>
-                </SettingsSection>
-
-                {/* Notifications */}
-                <SettingsSection
-                    icon={<BellOutlined />}
-                    title="Notifications"
-                    description="Manage store notification preferences."
-                >
-                    <div className="divide-y divide-neutral-100">
-                        <ToggleSetting
-                            title="New Order Notifications"
-                            description="Receive notifications whenever a new order is placed."
-                            checked={
-                                settings.notifications.newOrder
-                            }
-                            onChange={() =>
-                                toggleSetting(
-                                    "notifications",
-                                    "newOrder"
-                                )
-                            }
-                        />
-
-                        <ToggleSetting
-                            title="Low Stock Notifications"
-                            description="Get notified when products reach low stock."
-                            checked={
-                                settings.notifications.lowStock
-                            }
-                            onChange={() =>
-                                toggleSetting(
-                                    "notifications",
-                                    "lowStock"
-                                )
-                            }
-                        />
-                    </div>
-                </SettingsSection>
-
-                {/* Security */}
-                <SettingsSection
-                    icon={<SafetyOutlined />}
-                    title="Security"
-                    description="Manage your administrator account security."
-                >
-                    <div className="divide-y divide-neutral-100">
-                        <div className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex items-start gap-4">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100 text-neutral-600">
-                                    <LockOutlined />
-                                </div>
-
-                                <div>
-                                    <p className="text-sm font-bold text-neutral-900">
-                                        Change Password
-                                    </p>
-
-                                    <p className="mt-1 text-xs text-neutral-500">
-                                        Update your administrator
-                                        password.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <button
-                                type="button"
-                                className="h-10 w-fit cursor-pointer rounded-xl border border-neutral-200 px-4 text-xs font-bold text-neutral-700 hover:bg-neutral-100"
-                            >
-                                Change Password
-                            </button>
-                        </div>
-
-                        <ToggleSetting
-                            title="Two-Factor Authentication"
-                            description="Add an extra layer of security to your admin account."
-                            checked={
-                                settings.security.twoFactor
-                            }
-                            onChange={() =>
-                                toggleSetting(
-                                    "security",
-                                    "twoFactor"
-                                )
-                            }
-                        />
-                    </div>
-                </SettingsSection>
-
-                {/* Danger */}
-                <section className="mt-5 overflow-hidden rounded-2xl border border-red-200 bg-white shadow-sm">
-                    <div className="border-b border-red-100 bg-red-50/50 px-5 py-5">
-                        <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100 text-red-500">
-                                <WarningOutlined />
-                            </div>
-
-                            <div>
-                                <h2 className="text-base font-black text-red-700">
-                                    Danger Zone
-                                </h2>
-
-                                <p className="mt-1 text-xs text-red-500">
-                                    These actions can permanently
-                                    affect your store data.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <p className="text-sm font-bold text-neutral-900">
-                                Reset Store Data
-                            </p>
+                            <div className="mb-2 flex items-center gap-2 text-xs font-bold text-neutral-400">
+                                <span>Admin</span>
+                                <span>/</span>
+                                <span className="text-neutral-700">
+                                    Settings
+                                </span>
+                            </div>
 
-                            <p className="mt-1 text-xs text-neutral-500">
-                                Remove store data and restore the
-                                default configuration.
+                            <h1 className="text-2xl font-black tracking-tight text-neutral-950">
+                                Settings
+                            </h1>
+
+                            <p className="mt-1 text-sm text-neutral-500">
+                                Manage your store configuration and
+                                homepage content.
                             </p>
                         </div>
 
                         <button
                             type="button"
-                            className="h-10 w-fit cursor-pointer rounded-xl border border-red-200 px-4 text-xs font-bold text-red-600 hover:bg-red-50"
+                            onClick={handleSave}
+                            disabled={isSaving}
+                            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-green-500 px-5 text-sm font-black text-neutral-950 transition-all hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            Reset Data
+                            <SaveOutlined />
+
+                            {isSaving
+                                ? "Saving..."
+                                : saved
+                                    ? "Saved"
+                                    : "Save Changes"}
                         </button>
-                    </div>
-                </section>
 
-                {/* Save */}
-                <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-xs font-medium text-neutral-500">
-                        Configuration is currently stored for this
-                        session.
-                    </p>
-
-                    <button
-                        type="button"
-                        onClick={handleSave}
-                        disabled={isSaving}
-                        className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-green-500 px-5 text-sm font-black text-neutral-950 transition-all hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                        <SaveOutlined />
-
-                        {isSaving
-                            ? "Saving..."
-                            : "Save Changes"}
-                    </button>
-                </div>
-            </section>
-        </main>
-    );
-}
-
-function SettingsSection({
-    icon,
-    title,
-    description,
-    children,
-}) {
-    return (
-        <section className="mb-5 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-            <div className="border-b border-neutral-100 px-5 py-5 sm:px-6">
-                <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-100 text-green-600">
-                        {icon}
-                    </div>
-
-                    <div>
-                        <h2 className="text-base font-black text-neutral-950">
-                            {title}
-                        </h2>
-
-                        <p className="mt-1 text-xs text-neutral-500">
-                            {description}
-                        </p>
                     </div>
                 </div>
             </div>
 
-            <div className="px-5 py-5 sm:px-6">
-                {children}
+            {/* ========================================= */}
+            {/* CONTENT */}
+            {/* ========================================= */}
+
+            <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+
+                <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+
+                    {/* ================================= */}
+                    {/* SETTINGS SIDEBAR */}
+                    {/* ================================= */}
+
+                    <aside className="hidden lg:block">
+                        <div className="sticky top-6 rounded-2xl border border-neutral-200 bg-white p-2 shadow-sm">
+
+                            <a
+                                href="#business"
+                                className="flex items-center gap-3 rounded-xl bg-neutral-100 px-3 py-3 text-sm font-bold text-neutral-950"
+                            >
+                                <ShopOutlined />
+                                Business
+                            </a>
+
+                            <a
+                                href="#categories"
+                                className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-neutral-500 transition-colors hover:bg-neutral-50 hover:text-neutral-950"
+                            >
+                                <AppstoreOutlined />
+                                Categories
+                            </a>
+
+                            <a
+                                href="#homepage"
+                                className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-neutral-500 transition-colors hover:bg-neutral-50 hover:text-neutral-950"
+                            >
+                                <HomeOutlined />
+                                Homepage
+                            </a>
+
+                            <a
+                                href="#store"
+                                className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-neutral-500 transition-colors hover:bg-neutral-50 hover:text-neutral-950"
+                            >
+                                <ShopOutlined />
+                                Store
+                            </a>
+
+                            <a
+                                href="#notifications"
+                                className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-neutral-500 transition-colors hover:bg-neutral-50 hover:text-neutral-950"
+                            >
+                                <BellOutlined />
+                                Notifications
+                            </a>
+
+                            <a
+                                href="#security"
+                                className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-neutral-500 transition-colors hover:bg-neutral-50 hover:text-neutral-950"
+                            >
+                                <SafetyOutlined />
+                                Security
+                            </a>
+
+                            <a
+                                href="#danger"
+                                className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-neutral-500 transition-colors hover:bg-neutral-50 hover:text-neutral-950"
+                            >
+                                <WarningOutlined />
+                                Danger Zone
+                            </a>
+
+                        </div>
+                    </aside>
+
+                    {/* ================================= */}
+                    {/* MAIN SETTINGS */}
+                    {/* ================================= */}
+
+                    <main className="space-y-6">
+
+                        {/* ================================= */}
+                        {/* BUSINESS */}
+                        {/* ================================= */}
+
+                        <section
+                            id="business"
+                            className="scroll-mt-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6"
+                        >
+                            <div className="mb-6">
+                                <h2 className="text-base font-black text-neutral-950">
+                                    Business Information
+                                </h2>
+
+                                <p className="mt-1 text-xs text-neutral-500">
+                                    Basic information about your store.
+                                </p>
+                            </div>
+
+                            <div className="grid gap-5 sm:grid-cols-2">
+
+                                <div>
+                                    <label className="mb-2 block text-xs font-bold text-neutral-700">
+                                        Store Name
+                                    </label>
+
+                                    <input
+                                        value={
+                                            settings.business.name
+                                        }
+                                        onChange={(event) =>
+                                            updateBusiness(
+                                                "name",
+                                                event.target.value
+                                            )
+                                        }
+                                        className="h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 text-sm font-medium outline-none transition-all focus:border-green-500 focus:bg-white focus:ring-4 focus:ring-green-500/10"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="mb-2 block text-xs font-bold text-neutral-700">
+                                        Store Email
+                                    </label>
+
+                                    <input
+                                        value={
+                                            settings.business.email
+                                        }
+                                        onChange={(event) =>
+                                            updateBusiness(
+                                                "email",
+                                                event.target.value
+                                            )
+                                        }
+                                        className="h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 text-sm font-medium outline-none transition-all focus:border-green-500 focus:bg-white focus:ring-4 focus:ring-green-500/10"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="mb-2 block text-xs font-bold text-neutral-700">
+                                        Phone
+                                    </label>
+
+                                    <input
+                                        value={
+                                            settings.business.phone
+                                        }
+                                        onChange={(event) =>
+                                            updateBusiness(
+                                                "phone",
+                                                event.target.value
+                                            )
+                                        }
+                                        className="h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 text-sm font-medium outline-none transition-all focus:border-green-500 focus:bg-white focus:ring-4 focus:ring-green-500/10"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="mb-2 block text-xs font-bold text-neutral-700">
+                                        Address
+                                    </label>
+
+                                    <input
+                                        value={
+                                            settings.business.address
+                                        }
+                                        onChange={(event) =>
+                                            updateBusiness(
+                                                "address",
+                                                event.target.value
+                                            )
+                                        }
+                                        className="h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 text-sm font-medium outline-none transition-all focus:border-green-500 focus:bg-white focus:ring-4 focus:ring-green-500/10"
+                                    />
+                                </div>
+
+                            </div>
+                        </section>
+
+                        {/* ================================= */}
+                        {/* CATEGORIES */}
+                        {/* ================================= */}
+
+                        <section
+                            id="categories"
+                            className="scroll-mt-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6"
+                        >
+                            <CategoryManager
+                                categories={categories}
+                                onDelete={deleteCategory}
+                                onToggle={toggleCategory}
+                            />
+                        </section>
+
+                        {/* ================================= */}
+                        {/* HOMEPAGE */}
+                        {/* ================================= */}
+
+                        <section
+                            id="homepage"
+                            className="scroll-mt-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6"
+                        >
+
+                            <div className="mb-8">
+                                <h2 className="text-base font-black text-neutral-950">
+                                    Homepage
+                                </h2>
+
+                                <p className="mt-1 text-xs text-neutral-500">
+                                    Control the content and layout of
+                                    your storefront homepage.
+                                </p>
+                            </div>
+
+                            {/* HERO BANNERS */}
+
+                            <div className="mb-10">
+                                <HeroManager
+                                    heroes={heroes}
+                                    onAdd={openAddHero}
+                                    onEdit={openEditHero}
+                                    onDelete={deleteHero}
+                                    onToggle={toggleHero}
+                                />
+                            </div>
+
+                            <div className="mb-8 border-t border-neutral-100" />
+
+                            {/* HOMEPAGE SECTIONS */}
+
+                            <div>
+                                <div className="mb-5">
+                                    <p className="text-sm font-bold text-neutral-900">
+                                        Homepage Sections
+                                    </p>
+
+                                    <p className="mt-1 text-xs text-neutral-500">
+                                        Enable, disable, edit and
+                                        reorder sections displayed
+                                        on the homepage.
+                                    </p>
+                                </div>
+
+                                <HomepageSectionManager
+                                    sections={
+                                        homepageSections
+                                    }
+                                    onToggle={
+                                        toggleHomepageSection
+                                    }
+                                    onEdit={
+                                        openEditSection
+                                    }
+                                    onMoveUp={
+                                        moveSectionUp
+                                    }
+                                    onMoveDown={
+                                        moveSectionDown
+                                    }
+                                />
+                            </div>
+
+                        </section>
+
+                        {/* ================================= */}
+                        {/* STORE */}
+                        {/* ================================= */}
+
+                        <section
+                            id="store"
+                            className="scroll-mt-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6"
+                        >
+                            <div className="mb-6">
+                                <h2 className="text-base font-black text-neutral-950">
+                                    Store Preferences
+                                </h2>
+
+                                <p className="mt-1 text-xs text-neutral-500">
+                                    Configure your store's general
+                                    preferences.
+                                </p>
+                            </div>
+
+                            <div className="grid gap-5 sm:grid-cols-3">
+
+                                <div>
+                                    <label className="mb-2 block text-xs font-bold text-neutral-700">
+                                        Currency
+                                    </label>
+
+                                    <select
+                                        value={
+                                            settings.store.currency
+                                        }
+                                        onChange={(event) =>
+                                            updateStore(
+                                                "currency",
+                                                event.target.value
+                                            )
+                                        }
+                                        className="h-11 w-full cursor-pointer rounded-xl border border-neutral-200 bg-neutral-50 px-4 text-sm font-semibold outline-none focus:border-green-500 focus:bg-white"
+                                    >
+                                        <option value="USD">
+                                            USD ($)
+                                        </option>
+
+                                        <option value="BDT">
+                                            BDT (৳)
+                                        </option>
+
+                                        <option value="EUR">
+                                            EUR (€)
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="mb-2 block text-xs font-bold text-neutral-700">
+                                        Timezone
+                                    </label>
+
+                                    <select
+                                        value={
+                                            settings.store.timezone
+                                        }
+                                        onChange={(event) =>
+                                            updateStore(
+                                                "timezone",
+                                                event.target.value
+                                            )
+                                        }
+                                        className="h-11 w-full cursor-pointer rounded-xl border border-neutral-200 bg-neutral-50 px-4 text-sm font-semibold outline-none focus:border-green-500 focus:bg-white"
+                                    >
+                                        <option value="Asia/Dhaka">
+                                            Asia/Dhaka
+                                        </option>
+
+                                        <option value="UTC">
+                                            UTC
+                                        </option>
+
+                                        <option value="America/New_York">
+                                            America/New York
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="mb-2 block text-xs font-bold text-neutral-700">
+                                        Items Per Page
+                                    </label>
+
+                                    <select
+                                        value={
+                                            settings.store.itemsPerPage
+                                        }
+                                        onChange={(event) =>
+                                            updateStore(
+                                                "itemsPerPage",
+                                                Number(
+                                                    event.target.value
+                                                )
+                                            )
+                                        }
+                                        className="h-11 w-full cursor-pointer rounded-xl border border-neutral-200 bg-neutral-50 px-4 text-sm font-semibold outline-none focus:border-green-500 focus:bg-white"
+                                    >
+                                        <option value={8}>
+                                            8
+                                        </option>
+
+                                        <option value={12}>
+                                            12
+                                        </option>
+
+                                        <option value={16}>
+                                            16
+                                        </option>
+
+                                        <option value={24}>
+                                            24
+                                        </option>
+                                    </select>
+                                </div>
+
+                            </div>
+                        </section>
+
+                        {/* ================================= */}
+                        {/* NOTIFICATIONS */}
+                        {/* ================================= */}
+
+                        <section
+                            id="notifications"
+                            className="scroll-mt-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6"
+                        >
+                            <div className="mb-6">
+                                <h2 className="text-base font-black text-neutral-950">
+                                    Notifications
+                                </h2>
+
+                                <p className="mt-1 text-xs text-neutral-500">
+                                    Choose which store events should
+                                    trigger notifications.
+                                </p>
+                            </div>
+
+                            <div className="space-y-3">
+
+                                <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-4">
+
+                                    <div>
+                                        <p className="text-sm font-bold text-neutral-900">
+                                            New Order
+                                        </p>
+
+                                        <p className="mt-1 text-xs text-neutral-500">
+                                            Notify when a new order is
+                                            placed.
+                                        </p>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            toggleSetting(
+                                                "notifications",
+                                                "newOrder"
+                                            )
+                                        }
+                                        className={`relative h-6 w-11 cursor-pointer rounded-full p-1 transition-colors ${settings.notifications
+                                                .newOrder
+                                                ? "bg-green-500"
+                                                : "bg-neutral-300"
+                                            }`}
+                                    >
+                                        <span
+                                            className={`block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${settings
+                                                    .notifications
+                                                    .newOrder
+                                                    ? "translate-x-5"
+                                                    : "translate-x-0"
+                                                }`}
+                                        />
+                                    </button>
+
+                                </div>
+
+                                <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-4">
+
+                                    <div>
+                                        <p className="text-sm font-bold text-neutral-900">
+                                            Low Stock
+                                        </p>
+
+                                        <p className="mt-1 text-xs text-neutral-500">
+                                            Notify when products are
+                                            running low.
+                                        </p>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            toggleSetting(
+                                                "notifications",
+                                                "lowStock"
+                                            )
+                                        }
+                                        className={`relative h-6 w-11 cursor-pointer rounded-full p-1 transition-colors ${settings.notifications
+                                                .lowStock
+                                                ? "bg-green-500"
+                                                : "bg-neutral-300"
+                                            }`}
+                                    >
+                                        <span
+                                            className={`block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${settings
+                                                    .notifications
+                                                    .lowStock
+                                                    ? "translate-x-5"
+                                                    : "translate-x-0"
+                                                }`}
+                                        />
+                                    </button>
+
+                                </div>
+
+                            </div>
+                        </section>
+
+                        {/* ================================= */}
+                        {/* SECURITY */}
+                        {/* ================================= */}
+
+                        <section
+                            id="security"
+                            className="scroll-mt-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6"
+                        >
+                            <div className="mb-6 flex items-start gap-3">
+
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-700">
+                                    <LockOutlined />
+                                </div>
+
+                                <div>
+                                    <h2 className="text-base font-black text-neutral-950">
+                                        Security
+                                    </h2>
+
+                                    <p className="mt-1 text-xs text-neutral-500">
+                                        Manage administrator security
+                                        preferences.
+                                    </p>
+                                </div>
+
+                            </div>
+
+                            <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-4">
+
+                                <div>
+                                    <p className="text-sm font-bold text-neutral-900">
+                                        Two-Factor Authentication
+                                    </p>
+
+                                    <p className="mt-1 text-xs text-neutral-500">
+                                        Add an extra layer of protection
+                                        to administrator accounts.
+                                    </p>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        toggleSetting(
+                                            "security",
+                                            "twoFactor"
+                                        )
+                                    }
+                                    className={`relative h-6 w-11 cursor-pointer rounded-full p-1 transition-colors ${settings.security
+                                            .twoFactor
+                                            ? "bg-green-500"
+                                            : "bg-neutral-300"
+                                        }`}
+                                >
+                                    <span
+                                        className={`block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${settings.security
+                                                .twoFactor
+                                                ? "translate-x-5"
+                                                : "translate-x-0"
+                                            }`}
+                                    />
+                                </button>
+
+                            </div>
+                        </section>
+
+                        {/* ================================= */}
+                        {/* DANGER ZONE */}
+                        {/* ================================= */}
+
+                        <section
+                            id="danger"
+                            className="scroll-mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow-sm sm:p-6"
+                        >
+                            <div className="flex items-start gap-4">
+
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-500">
+                                    <WarningOutlined />
+                                </div>
+
+                                <div>
+                                    <h2 className="text-base font-black text-neutral-950">
+                                        Danger Zone
+                                    </h2>
+
+                                    <p className="mt-1 text-xs text-neutral-500">
+                                        These actions can permanently
+                                        affect your store.
+                                    </p>
+                                </div>
+
+                            </div>
+
+                            <div className="mt-5 flex flex-col gap-4 rounded-xl border border-red-100 bg-red-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+
+                                <div>
+                                    <p className="text-sm font-bold text-neutral-900">
+                                        Reset Store Settings
+                                    </p>
+
+                                    <p className="mt-1 text-xs text-neutral-500">
+                                        Restore settings to their
+                                        default values.
+                                    </p>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    className="h-10 shrink-0 cursor-pointer rounded-xl border border-red-200 bg-white px-4 text-xs font-black text-red-500 transition-colors hover:bg-red-500 hover:text-white"
+                                >
+                                    Reset Settings
+                                </button>
+
+                            </div>
+                        </section>
+
+                    </main>
+                </div>
             </div>
-        </section>
-    );
-}
 
-function SettingsInput({
-    label,
-    name,
-    type = "text",
-    value,
-    onChange,
-}) {
-    return (
-        <div>
-            <label className="mb-2 block text-xs font-bold text-neutral-700">
-                {label}
-            </label>
+            {/* ========================================= */}
+            {/* HERO MODAL */}
+            {/* ========================================= */}
 
-            <input
-                type={type}
-                name={name}
-                value={value}
-                onChange={onChange}
-                className="h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm font-medium text-neutral-950 outline-none focus:border-green-500 focus:bg-white focus:ring-4 focus:ring-green-500/10"
+            <HeroModal
+                open={heroModalOpen}
+                hero={editingHero}
+                onCancel={closeHeroModal}
+                onSave={saveHero}
             />
-        </div>
-    );
-}
 
-function SettingsSelect({
-    label,
-    name,
-    value,
-    onChange,
-    options,
-}) {
-    return (
-        <div>
-            <label className="mb-2 block text-xs font-bold text-neutral-700">
-                {label}
-            </label>
+            {/* ========================================= */}
+            {/* HOMEPAGE SECTION MODAL */}
+            {/* ========================================= */}
 
-            <select
-                name={name}
-                value={value}
-                onChange={onChange}
-                className="h-11 w-full cursor-pointer rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm font-semibold text-neutral-800 outline-none focus:border-green-500 focus:bg-white focus:ring-4 focus:ring-green-500/10"
-            >
-                {options.map(([value, label]) => (
-                    <option key={value} value={value}>
-                        {label}
-                    </option>
-                ))}
-            </select>
-        </div>
-    );
-}
+            <HomepageSectionModal
+                open={sectionModalOpen}
+                section={editingSection}
+                onCancel={closeSectionModal}
+                onSave={saveSection}
+            />
 
-function ToggleSetting({
-    title,
-    description,
-    checked,
-    onChange,
-}) {
-    return (
-        <div className="flex items-center justify-between gap-5 py-4">
-            <div>
-                <p className="text-sm font-bold text-neutral-900">
-                    {title}
-                </p>
-
-                <p className="mt-1 max-w-xl text-xs text-neutral-500">
-                    {description}
-                </p>
-            </div>
-
-            <button
-                type="button"
-                role="switch"
-                aria-checked={checked}
-                onClick={onChange}
-                className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${checked
-                        ? "bg-green-500"
-                        : "bg-neutral-300"
-                    }`}
-            >
-                <span
-                    className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${checked
-                            ? "translate-x-6"
-                            : "translate-x-1"
-                        }`}
-                />
-            </button>
         </div>
     );
 }
