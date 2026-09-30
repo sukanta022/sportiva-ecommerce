@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Product = require("../models/Product");
 
 const createProduct = async (req, res, next) => {
@@ -16,9 +17,9 @@ const createProduct = async (req, res, next) => {
 
 const getProducts = async (req, res, next) => {
     try {
-        const {search, category, minPrice, maxPrice, sort, page = 1, limit = 8} = req.query;
+        const { search, category, minPrice, maxPrice, sort, page = 1, limit = 8 } = req.query;
 
-        const filter = { active: true};
+        const filter = { active: true };
 
         // Search by product name
         if (search) {
@@ -95,7 +96,138 @@ const getProducts = async (req, res, next) => {
     }
 };
 
+const getProductById = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid product ID",
+            });
+        }
+
+        const product = await Product.findOne({
+            _id: id,
+            active: true,
+        }).lean();
+
+        if (!product) {
+            return res.status(404).json({
+                success: false,
+                message: "Product not found",
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            data: product,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const updateProduct = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        // 1. Validate MongoDB ObjectId
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid product ID",
+            });
+        }
+
+        // 2. Only allow supported fields to be updated
+        const allowedFields = [
+            "name",
+            "slug",
+            "shortName",
+            "category",
+            "description",
+            "price",
+            "oldPrice",
+            "discount",
+            "stock",
+            "images",
+            "active",
+        ];
+
+        const updates = {};
+
+        for (const field of allowedFields) {
+            if (
+                Object.prototype.hasOwnProperty.call(
+                    req.body,
+                    field
+                )
+            ) {
+                updates[field] = req.body[field];
+            }
+        }
+
+        // 3. Reject empty or unsupported update requests
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "No valid product fields provided",
+            });
+        }
+
+        // 4. Update product and run schema validators
+        const product = await Product.findByIdAndUpdate(
+            id,
+            { $set: updates },
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
+
+        // 5. Check whether product exists
+        if (!product) {
+            return res.status(404).json({
+                success: false,
+                message: "Product not found",
+            });
+        }
+
+        // 6. Return updated product
+        return res.status(200).json({
+            success: true,
+            message: "Product updated successfully",
+            data: product,
+        });
+    } catch (error) {
+        // Duplicate unique slug
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "A product with this slug already exists",
+            });
+        }
+
+        // Invalid field values or data types
+        if (
+            error.name === "ValidationError" ||
+            error.name === "CastError"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid product data",
+                errors: error.message,
+            });
+        }
+
+        next(error);
+    }
+};
+
 module.exports = {
     createProduct,
     getProducts,
+    getProductById,
+    updateProduct,
 };
