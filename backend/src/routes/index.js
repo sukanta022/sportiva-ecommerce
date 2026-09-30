@@ -1,5 +1,5 @@
 const express = require("express");
-
+const productRoutes = require("./productRoutes");
 const router = express.Router();
 
 router.get("/", (req, res) => {
@@ -8,5 +8,7 @@ router.get("/", (req, res) => {
         message: "Sportiva API v1",
     });
 });
+
+router.use("/products", productRoutes);
 
 module.exports = router;
