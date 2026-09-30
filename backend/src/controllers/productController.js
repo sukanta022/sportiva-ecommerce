@@ -225,9 +225,59 @@ const updateProduct = async (req, res, next) => {
     }
 };
 
+
+const deleteProduct = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        // 1. Validate MongoDB ObjectId
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid product ID",
+            });
+        }
+
+        // 2. Soft delete: deactivate the product
+        const product = await Product.findOneAndUpdate(
+            {
+                _id: id,
+                active: true,
+            },
+            {
+                $set: {
+                    active: false,
+                },
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
+
+        // 3. Check whether an active product exists
+        if (!product) {
+            return res.status(404).json({
+                success: false,
+                message: "Product not found",
+            });
+        }
+
+        // 4. Return success response
+        return res.status(200).json({
+            success: true,
+            message: "Product deleted successfully",
+            data: product,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 module.exports = {
     createProduct,
     getProducts,
     getProductById,
     updateProduct,
+    deleteProduct
 };
