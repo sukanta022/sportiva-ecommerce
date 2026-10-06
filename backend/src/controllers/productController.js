@@ -1,23 +1,66 @@
 const mongoose = require("mongoose");
 const Product = require("../models/Product");
+const Category = require("../models/Category");
 
 const createProduct = async (req, res, next) => {
     try {
+        const { categoryId } = req.body;
+
+        // Validate categoryId if provided
+        if (categoryId) {
+            if (!mongoose.isValidObjectId(categoryId)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid category ID",
+                });
+            }
+
+            const category = await Category.findOne({
+                _id: categoryId,
+                active: true,
+            });
+
+            if (!category) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Category not found or inactive",
+                });
+            }
+        }
+
         const product = await Product.create(req.body);
 
-        res.status(201).json({
+        return res.status(201).json({
             success: true,
             message: "Product created successfully",
             data: product,
         });
     } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "A product with this slug already exists",
+            });
+        }
+
+        if (
+            error.name === "ValidationError" ||
+            error.name === "CastError"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid product data",
+                errors: error.message,
+            });
+        }
+
         next(error);
     }
 };
 
 const getProducts = async (req, res, next) => {
     try {
-        const { search, category, minPrice, maxPrice, sort, page = 1, limit = 8 } = req.query;
+        const { search, category, categoryId, minPrice, maxPrice, sort, page = 1, limit = 8 } = req.query;
 
         const filter = { active: true };
 
@@ -34,6 +77,16 @@ const getProducts = async (req, res, next) => {
             filter.category = category;
         }
 
+        if (categoryId) {
+            if (!mongoose.isValidObjectId(categoryId)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid category ID",
+                });
+            }
+
+            filter.categoryId = categoryId;
+        }
         // Filter by price range
         if (minPrice !== undefined || maxPrice !== undefined) {
             filter.price = {};
@@ -71,6 +124,7 @@ const getProducts = async (req, res, next) => {
 
         const [products, totalProducts] = await Promise.all([
             Product.find(filter)
+                .populate("categoryId", "name slug image")
                 .sort(sortOption)
                 .skip(skip)
                 .limit(itemsPerPage)
@@ -79,9 +133,17 @@ const getProducts = async (req, res, next) => {
             Product.countDocuments(filter),
         ]);
 
+        const formattedProducts = products.map((product) => {
+            return {
+                ...product,
+                categoryId: product.categoryId?._id || null,
+                categoryInfo: product.categoryId || null,
+            };
+        });
+
         res.status(200).json({
             success: true,
-            data: products,
+            data: formattedProducts,
             pagination: {
                 currentPage,
                 itemsPerPage,
@@ -110,7 +172,7 @@ const getProductById = async (req, res, next) => {
         const product = await Product.findOne({
             _id: id,
             active: true,
-        }).lean();
+        }).populate("categoryId", "name slug image");
 
         if (!product) {
             return res.status(404).json({
@@ -119,9 +181,14 @@ const getProductById = async (req, res, next) => {
             });
         }
 
+        const productObject = product.toObject();
+
+        productObject.categoryInfo = productObject.categoryId || null;
+        productObject.categoryId = productObject.categoryId?._id || null;
+
         res.status(200).json({
             success: true,
-            data: product,
+            data: productObject,
         });
     } catch (error) {
         next(error);
@@ -146,6 +213,7 @@ const updateProduct = async (req, res, next) => {
             "slug",
             "shortName",
             "category",
+            "categoryId",
             "description",
             "price",
             "oldPrice",
@@ -165,6 +233,28 @@ const updateProduct = async (req, res, next) => {
                 )
             ) {
                 updates[field] = req.body[field];
+            }
+        }
+
+        // Validate categoryId if it is being updated
+        if (updates.categoryId) {
+            if (!mongoose.isValidObjectId(updates.categoryId)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid category ID",
+                });
+            }
+
+            const category = await Category.findOne({
+                _id: updates.categoryId,
+                active: true,
+            });
+
+            if (!category) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Category not found or inactive",
+                });
             }
         }
 

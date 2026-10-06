@@ -7,7 +7,10 @@ const productSchema = new mongoose.Schema(
             required: true,
             trim: true,
         },
-
+        categoryId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Category",
+        },
         slug: {
             type: String,
             required: true,
