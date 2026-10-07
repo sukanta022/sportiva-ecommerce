@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import ProductGrid from "@/components/product/ProductGrid";
@@ -8,110 +8,105 @@ import ProductToolbar from "@/components/product/ProductToolbar";
 import ProductFilters from "@/components/product/ProductFilters";
 import ProductSearch from "@/components/product/ProductSearch";
 import ProductPagination from "@/components/product/ProductPagination";
-import { products } from "@/data/products";
+
+import { getProducts } from "@/lib/api/products";
 
 const PRODUCTS_PER_PAGE = 8;
+
 export default function ProductsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  const [products, setProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 800);
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, []);
-
-  const [currentPage, setCurrentPage] = useState(1);
+  const [totalProducts, setTotalProducts] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   const searchTerm = searchParams.get("search") || "";
   const selectedCategory = searchParams.get("category") || "All";
   const selectedPrice = searchParams.get("price") || "all";
   const sortBy = searchParams.get("sort") || "featured";
+  const currentPage = Number(searchParams.get("page")) || 1;
 
-  const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setIsLoading(true);
 
-      // Search filter
-      const searchMatch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        product.category.toLowerCase().includes(searchTerm.toLowerCase());
+        const params = {
+          page: currentPage,
+          limit: PRODUCTS_PER_PAGE,
+        };
 
-      // Category filter
-      const categoryMatch = selectedCategory === "All" || product.category === selectedCategory;
+        // Search
+        if (searchTerm) {
+          params.search = searchTerm;
+        }
 
-      // Price filter
-      const price = Number(product.price);
+        // Category
+        if (selectedCategory !== "All") {
+          params.category = selectedCategory;
+        }
 
-      let priceMatch = true;
+        // Price
+        if (selectedPrice === "under-50") {
+          params.maxPrice = 50;
+        }
 
-      if (selectedPrice === "under-50") {
-        priceMatch = price < 50;
+        if (selectedPrice === "50-100") {
+          params.minPrice = 50;
+          params.maxPrice = 100;
+        }
+
+        if (selectedPrice === "100-plus") {
+          params.minPrice = 100;
+        }
+
+        // Sorting
+        if (sortBy === "price-low") {
+          params.sort = "price_asc";
+        }
+
+        if (sortBy === "price-high") {
+          params.sort = "price_desc";
+        }
+
+        const response = await getProducts(params);
+
+        setProducts(response.data || []);
+
+        setTotalProducts(response.pagination?.totalProducts || 0);
+
+        setTotalPages(response.pagination?.totalPages || 1);
+      } catch (error) {
+        console.error(
+          "Failed to fetch products:",
+          error
+        );
+
+        setProducts([]);
+        setTotalProducts(0);
+        setTotalPages(1);
+      } finally {
+        setIsLoading(false);
       }
+    };
 
-      if (selectedPrice === "50-100") {
-        priceMatch = price >= 50 && price <= 100;
-      }
-
-      if (selectedPrice === "100-plus") {
-        priceMatch = price > 100;
-      }
-
-      return searchMatch && categoryMatch && priceMatch;
-    });
+    fetchProducts();
   }, [
     searchTerm,
     selectedCategory,
     selectedPrice,
+    sortBy,
+    currentPage,
   ]);
-
-  const sortedProducts = useMemo(() => {
-    const productsToSort = [...filteredProducts];
-
-    if (sortBy === "price-low") {
-      return productsToSort.sort(
-        (a, b) => Number(a.price) - Number(b.price)
-      );
-    }
-
-    if (sortBy === "price-high") {
-      return productsToSort.sort(
-        (a, b) => Number(b.price) - Number(a.price)
-      );
-    }
-
-    if (sortBy === "rating") {
-      return productsToSort.sort(
-        (a, b) => b.reviews - a.reviews
-      );
-    }
-
-    return productsToSort;
-  }, [filteredProducts, sortBy]);
-
-  const totalPages = Math.ceil(sortedProducts.length / PRODUCTS_PER_PAGE);
-
-  const paginatedProducts = useMemo(() => {
-    const startIndex = (currentPage - 1) * PRODUCTS_PER_PAGE;
-
-    const endIndex =
-      startIndex + PRODUCTS_PER_PAGE;
-
-    return sortedProducts.slice(
-      startIndex,
-      endIndex
-    );
-  }, [sortedProducts, currentPage]);
 
   const updateQueryParams = ({
     search = searchTerm,
     category = selectedCategory,
     price = selectedPrice,
     sort = sortBy,
+    page = 1,
   }) => {
     const params = new URLSearchParams();
 
@@ -131,10 +126,16 @@ export default function ProductsPage() {
       params.set("sort", sort);
     }
 
+    if (page > 1) {
+      params.set("page", page);
+    }
+
     const queryString = params.toString();
 
     router.push(
-      queryString ? `/products?${queryString}` : "/products"
+      queryString
+        ? `/products?${queryString}`
+        : "/products"
     );
   };
 
@@ -169,9 +170,9 @@ export default function ProductsPage() {
           <ProductSearch
             searchTerm={searchTerm}
             onSearchChange={(value) => {
-              setCurrentPage(1);
               updateQueryParams({
                 search: value,
+                page: 1,
               });
             }}
           />
@@ -183,16 +184,18 @@ export default function ProductsPage() {
           <ProductFilters
             selectedCategory={selectedCategory}
             selectedPrice={selectedPrice}
+
             onCategoryChange={(value) => {
-              setCurrentPage(1);
               updateQueryParams({
                 category: value,
+                page: 1,
               });
             }}
+
             onPriceChange={(value) => {
-              setCurrentPage(1);
               updateQueryParams({
                 price: value,
+                page: 1,
               });
             }}
           />
@@ -201,25 +204,34 @@ export default function ProductsPage() {
           <div>
 
             <ProductToolbar
-              productCount={sortedProducts.length}
+              productCount={totalProducts}
               sortBy={sortBy}
+
               onSortChange={(value) => {
-                setCurrentPage(1);
                 updateQueryParams({
                   sort: value,
+                  page: 1,
                 });
               }}
+
               searchTerm={searchTerm}
             />
 
-            {sortedProducts.length > 0 ? (
+            {products.length > 0 ? (
               <>
-                <ProductGrid products={paginatedProducts} loading={isLoading} />
+                <ProductGrid
+                  products={products}
+                  loading={isLoading}
+                />
 
                 <ProductPagination
                   currentPage={currentPage}
                   totalPages={totalPages}
-                  onPageChange={setCurrentPage}
+                  onPageChange={(page) => {
+                    updateQueryParams({
+                      page,
+                    });
+                  }}
                 />
               </>
             ) : (
@@ -228,25 +240,28 @@ export default function ProductsPage() {
                 <div className="max-w-md px-6 text-center">
 
                   <h2 className="mt-5 text-xl font-black text-neutral-950">
-                    {searchTerm
-                      ? `No results for "${searchTerm}"`
-                      : "No products found"}
+                    {isLoading
+                      ? "Loading products..."
+                      : searchTerm
+                        ? `No results for "${searchTerm}"`
+                        : "No products found"}
                   </h2>
 
-                  <p className="mt-2 text-sm leading-6 text-neutral-500">
-                    {searchTerm
-                      ? "Try searching for another sports product or changing your filters."
-                      : "Try changing your category or price filter."}
-                  </p>
+                  {!isLoading && (
+                    <p className="mt-2 text-sm leading-6 text-neutral-500">
+                      {searchTerm
+                        ? "Try searching for another sports product or changing your filters."
+                        : "Try changing your category or price filter."}
+                    </p>
+                  )}
 
-                  {searchTerm && (
+                  {!isLoading && searchTerm && (
                     <button
                       type="button"
                       onClick={() => {
-                        setCurrentPage(1);
-
                         updateQueryParams({
                           search: "",
+                          page: 1,
                         });
                       }}
                       className="mt-5 rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
