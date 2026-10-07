@@ -195,6 +195,39 @@ const getProductById = async (req, res, next) => {
     }
 };
 
+const getProductBySlug = async (req, res, next) => {
+    try {
+        const { slug } = req.params;
+
+        const product = await Product.findOne({
+            slug,
+            active: true,
+        }).populate("categoryId", "name slug image");
+
+        if (!product) {
+            return res.status(404).json({
+                success: false,
+                message: "Product not found",
+            });
+        }
+
+        const productObject = product.toObject();
+
+        productObject.categoryInfo =
+            productObject.categoryId || null;
+
+        productObject.categoryId =
+            productObject.categoryId?._id || null;
+
+        return res.status(200).json({
+            success: true,
+            data: productObject,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 const updateProduct = async (req, res, next) => {
     try {
         const { id } = req.params;
@@ -368,6 +401,7 @@ module.exports = {
     createProduct,
     getProducts,
     getProductById,
+    getProductBySlug,
     updateProduct,
     deleteProduct
 };
