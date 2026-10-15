@@ -10,6 +10,7 @@ import ProductSearch from "@/components/product/ProductSearch";
 import ProductPagination from "@/components/product/ProductPagination";
 
 import { getProducts } from "@/lib/api/products";
+import { getCategories } from "@/lib/api/categories";
 
 const PRODUCTS_PER_PAGE = 8;
 
@@ -18,6 +19,8 @@ export default function ProductsPage() {
   const searchParams = useSearchParams();
 
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [totalProducts, setTotalProducts] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -28,10 +31,12 @@ export default function ProductsPage() {
   const sortBy = searchParams.get("sort") || "featured";
   const currentPage = Number(searchParams.get("page")) || 1;
 
+  // Fetch Products
   useEffect(() => {
     const fetchProducts = async () => {
       try {
         setIsLoading(true);
+        setError("");
 
         const params = {
           page: currentPage,
@@ -79,14 +84,13 @@ export default function ProductsPage() {
 
         setTotalPages(response.pagination?.totalPages || 1);
       } catch (error) {
-        console.error(
-          "Failed to fetch products:",
-          error
-        );
+        console.error("Failed to fetch products:", error);
 
         setProducts([]);
         setTotalProducts(0);
         setTotalPages(1);
+
+        setError("Failed to load products. Please try again.");
       } finally {
         setIsLoading(false);
       }
@@ -101,6 +105,24 @@ export default function ProductsPage() {
     currentPage,
   ]);
 
+  // Fetch Categories
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await getCategories();
+
+        setCategories(response.data || []);
+      } catch (error) {
+        console.error("Failed to fetch categories:", error);
+
+        setCategories([]);
+      }
+    };
+
+    fetchCategories();
+  }, []);
+
+  // Update URL Query Parameters
   const updateQueryParams = ({
     search = searchTerm,
     category = selectedCategory,
@@ -166,7 +188,7 @@ export default function ProductsPage() {
       <section className="mx-auto max-w-7xl px-6 py-12 lg:px-8 lg:py-16">
 
         {/* Search */}
-        <div className="mb-8 max-w-2xl mx-auto">
+        <div className="mx-auto mb-8 max-w-2xl">
           <ProductSearch
             searchTerm={searchTerm}
             onSearchChange={(value) => {
@@ -182,16 +204,15 @@ export default function ProductsPage() {
 
           {/* Filters */}
           <ProductFilters
+            categories={categories}
             selectedCategory={selectedCategory}
             selectedPrice={selectedPrice}
-
             onCategoryChange={(value) => {
               updateQueryParams({
                 category: value,
                 page: 1,
               });
             }}
-
             onPriceChange={(value) => {
               updateQueryParams({
                 price: value,
@@ -203,27 +224,57 @@ export default function ProductsPage() {
           {/* Products */}
           <div>
 
+            {/* Toolbar */}
             <ProductToolbar
               productCount={totalProducts}
               sortBy={sortBy}
-
               onSortChange={(value) => {
                 updateQueryParams({
                   sort: value,
                   page: 1,
                 });
               }}
-
               searchTerm={searchTerm}
             />
 
-            {products.length > 0 ? (
+            {/* API Error */}
+            {error ? (
+              <div className="flex min-h-[400px] items-center justify-center rounded-3xl border border-red-200 bg-red-50">
+                <div className="max-w-md px-6 text-center">
+
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100">
+                    <span className="text-xl font-black text-red-600">
+                      !
+                    </span>
+                  </div>
+
+                  <h2 className="mt-5 text-xl font-black text-neutral-950">
+                    Something went wrong
+                  </h2>
+
+                  <p className="mt-2 text-sm leading-6 text-neutral-500">
+                    {error}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="mt-5 rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-green-600 hover:shadow-lg"
+                  >
+                    Try Again
+                  </button>
+
+                </div>
+              </div>
+            ) : products.length > 0 ? (
               <>
+                {/* Product Grid */}
                 <ProductGrid
                   products={products}
                   loading={isLoading}
                 />
 
+                {/* Pagination */}
                 <ProductPagination
                   currentPage={currentPage}
                   totalPages={totalPages}
@@ -235,11 +286,12 @@ export default function ProductsPage() {
                 />
               </>
             ) : (
+              /* Empty State */
               <div className="flex min-h-[400px] items-center justify-center rounded-3xl border border-dashed border-neutral-300 bg-neutral-50">
 
                 <div className="max-w-md px-6 text-center">
 
-                  <h2 className="mt-5 text-xl font-black text-neutral-950">
+                  <h2 className="text-xl font-black text-neutral-950">
                     {isLoading
                       ? "Loading products..."
                       : searchTerm

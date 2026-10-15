@@ -2,17 +2,6 @@
 
 import { CheckOutlined, CloseOutlined } from "@ant-design/icons";
 
-const categories = [
-  "All",
-  "Football",
-  "Cricket",
-  "Basketball",
-  "Running",
-  "Tennis",
-  "Boxing",
-  "Fitness",
-];
-
 const priceRanges = [
   {
     label: "All Prices",
@@ -33,6 +22,7 @@ const priceRanges = [
 ];
 
 export default function ProductFilters({
+  categories = [],
   selectedCategory,
   selectedPrice,
   onCategoryChange,
@@ -95,9 +85,11 @@ export default function ProductFilters({
               onClick={() => onPriceChange("all")}
               className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-white"
             >
-              {priceRanges.find(
-                (range) => range.value === selectedPrice
-              )?.label}
+              {
+                priceRanges.find(
+                  (range) => range.value === selectedPrice
+                )?.label
+              }
 
               <CloseOutlined className="text-[9px]" />
             </button>
@@ -115,35 +107,62 @@ export default function ProductFilters({
 
         <div className="mt-4 space-y-1">
 
+          {/* All categories */}
+          <button
+            type="button"
+            onClick={() => onCategoryChange("All")}
+            className={`group flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-medium transition-all ${selectedCategory === "All"
+                ? "bg-neutral-950 text-white"
+                : "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950"
+              }`}
+          >
+            <span className="flex items-center gap-3">
+
+              <span
+                className={`flex h-5 w-5 items-center justify-center rounded-full border transition-all ${selectedCategory === "All"
+                    ? "border-green-400 bg-green-400 text-neutral-950"
+                    : "border-neutral-300 group-hover:border-neutral-950"
+                  }`}
+              >
+                {selectedCategory === "All" && (
+                  <CheckOutlined className="text-[10px]" />
+                )}
+              </span>
+
+              All
+
+            </span>
+          </button>
+
+          {/* Backend categories */}
           {categories.map((category) => {
-            const isActive = selectedCategory === category;
+            const categoryName = category.name;
+            const isActive = selectedCategory === categoryName;
 
             return (
               <button
-                key={category}
+                key={category._id}
                 type="button"
-                onClick={() => onCategoryChange(category)}
-                className={`group flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-medium transition-all ${
-                  isActive
+                onClick={() => onCategoryChange(categoryName)}
+                className={`group flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-medium transition-all ${isActive
                     ? "bg-neutral-950 text-white"
                     : "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950"
-                }`}
+                  }`}
               >
                 <span className="flex items-center gap-3">
 
                   <span
-                    className={`flex h-5 w-5 items-center justify-center rounded-full border transition-all ${
-                      isActive
+                    className={`flex h-5 w-5 items-center justify-center rounded-full border transition-all ${isActive
                         ? "border-green-400 bg-green-400 text-neutral-950"
                         : "border-neutral-300 group-hover:border-neutral-950"
-                    }`}
+                      }`}
                   >
                     {isActive && (
                       <CheckOutlined className="text-[10px]" />
                     )}
                   </span>
 
-                  {category}
+                  {categoryName}
 
                 </span>
 
@@ -175,19 +194,17 @@ export default function ProductFilters({
                 key={range.value}
                 type="button"
                 onClick={() => onPriceChange(range.value)}
-                className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition-all ${
-                  isActive
+                className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition-all ${isActive
                     ? "bg-neutral-50 text-neutral-950"
                     : "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950"
-                }`}
+                  }`}
               >
 
                 <span
-                  className={`h-4 w-4 rounded-full border-2 transition-all ${
-                    isActive
+                  className={`h-4 w-4 rounded-full border-2 transition-all ${isActive
                       ? "border-green-500 bg-green-500 ring-4 ring-green-50"
                       : "border-neutral-300"
-                  }`}
+                    }`}
                 />
 
                 {range.label}

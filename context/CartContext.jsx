@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -14,7 +15,15 @@ export function CartProvider({ children }) {
   const [cartItems, setCartItems] = useState([]);
   const [isCartLoaded, setIsCartLoaded] = useState(false);
 
-  // Load cart from localStorage after client mounts
+  // Keep the latest cart available for consecutive updates.
+  const cartItemsRef = useRef([]);
+
+  const commitCartItems = (nextItems) => {
+    cartItemsRef.current = nextItems;
+    setCartItems(nextItems);
+  };
+
+  // Load cart from localStorage after client mounts.
   useEffect(() => {
     try {
       const storedCart = localStorage.getItem("sports-cart");
@@ -23,6 +32,7 @@ export function CartProvider({ children }) {
         const parsedCart = JSON.parse(storedCart);
 
         if (Array.isArray(parsedCart)) {
+          cartItemsRef.current = parsedCart;
           setCartItems(parsedCart);
         }
       }
@@ -33,7 +43,7 @@ export function CartProvider({ children }) {
     }
   }, []);
 
-  // Save cart to localStorage
+  // Save cart to localStorage.
   useEffect(() => {
     if (!isCartLoaded) {
       return;
@@ -45,79 +55,135 @@ export function CartProvider({ children }) {
     );
   }, [cartItems, isCartLoaded]);
 
-  // Add product to cart
+  // Add product with stock validation.
   const addToCart = (product, quantity = 1) => {
-    setCartItems((currentItems) => {
-      const existingItem = currentItems.find(
-        (item) => item.slug === product.slug
+    const stock = Math.max(0, Number(product.stock) || 0);
+    const requestedQuantity = Number(quantity);
+
+    if (
+      !Number.isInteger(requestedQuantity) ||
+      requestedQuantity < 1
+    ) {
+      return false;
+    }
+
+    if (stock <= 0) {
+      return false;
+    }
+
+    const currentItems = cartItemsRef.current;
+
+    const existingItem = currentItems.find(
+      (item) => item.slug === product.slug
+    );
+
+    const currentQuantity = existingItem
+      ? Number(existingItem.quantity) || 0
+      : 0;
+
+    if (currentQuantity + requestedQuantity > stock) {
+      return false;
+    }
+
+    let nextItems;
+
+    if (existingItem) {
+      nextItems = currentItems.map((item) =>
+        item.slug === product.slug
+          ? {
+              ...item,
+              quantity: currentQuantity + requestedQuantity,
+              stock,
+            }
+          : item
       );
-
-      if (existingItem) {
-        return currentItems.map((item) =>
-          item.slug === product.slug
-            ? {
-                ...item,
-                quantity: item.quantity + quantity,
-              }
-            : item
-        );
-      }
-
-      return [
+    } else {
+      nextItems = [
         ...currentItems,
         {
           ...product,
-          quantity,
+          stock,
+          quantity: requestedQuantity,
         },
       ];
-    });
-  };
-
-  // Remove product
-  const removeFromCart = (slug) => {
-    setCartItems((currentItems) =>
-      currentItems.filter(
-        (item) => item.slug !== slug
-      )
-    );
-  };
-
-  // Update quantity
-  const updateQuantity = (slug, quantity) => {
-    if (quantity < 1) {
-      return;
     }
 
-    setCartItems((currentItems) =>
-      currentItems.map((item) =>
-        item.slug === slug
-          ? {
-              ...item,
-              quantity,
-            }
-          : item
-      )
+    commitCartItems(nextItems);
+    return true;
+  };
+
+  // Remove product.
+  const removeFromCart = (slug) => {
+    const nextItems = cartItemsRef.current.filter(
+      (item) => item.slug !== slug
     );
+
+    commitCartItems(nextItems);
   };
 
-  // Clear cart
+  // Update quantity without exceeding available stock.
+  const updateQuantity = (slug, quantity) => {
+    const requestedQuantity = Number(quantity);
+
+    if (
+      !Number.isInteger(requestedQuantity) ||
+      requestedQuantity < 1
+    ) {
+      return false;
+    }
+
+    const currentItems = cartItemsRef.current;
+
+    const existingItem = currentItems.find(
+      (item) => item.slug === slug
+    );
+
+    if (!existingItem) {
+      return false;
+    }
+
+    const stock = Math.max(
+      0,
+      Number(existingItem.stock) || 0
+    );
+
+    if (stock <= 0 || requestedQuantity > stock) {
+      return false;
+    }
+
+    const nextItems = currentItems.map((item) =>
+      item.slug === slug
+        ? {
+            ...item,
+            quantity: requestedQuantity,
+          }
+        : item
+    );
+
+    commitCartItems(nextItems);
+    return true;
+  };
+
+  // Clear cart.
   const clearCart = () => {
-    setCartItems([]);
+    commitCartItems([]);
   };
 
-  // Total item count
+  // Total item count.
   const cartCount = useMemo(() => {
     return cartItems.reduce(
-      (total, item) => total + item.quantity,
+      (total, item) => total + (Number(item.quantity) || 0),
       0
     );
   }, [cartItems]);
 
-  // Cart subtotal
+  // Cart subtotal.
   const cartSubtotal = useMemo(() => {
     return cartItems.reduce(
       (total, item) =>
-        total + Number(item.price) * item.quantity,
+        total +
+        (Number(item.price) || 0) *
+          (Number(item.quantity) || 0),
       0
     );
   }, [cartItems]);
